@@ -39,7 +39,6 @@ import (
 	"image"
 	"image/color"
 	"log"
-	"os"
 
 	"unsafe"
 
@@ -140,9 +139,9 @@ func fillBuffersAndUpdatePixels() {
 
 	}
 
-	drawtext(250, 36, 6, 28, &redbuffer[0], "jellyfish")
-	drawtext(250, 36, 6, 28, &greenbuffer[0], "bluewindow")
-	drawtext(250, 36, 6, 28, &bluebuffer[0], "yahoo")
+	drawtext(250, 36, 0, 28, &redbuffer[0], "Red buffer", 255, 255, 255)
+	drawtext(250, 36, 26, 28, &greenbuffer[0], "green buffer", 255, 255, 255)
+	drawtext(250, 36, 46, 28, &bluebuffer[0], "blue buffer", 255, 255, 255)
 
 	thewindows[0].LDAPIXELWindowDisplayBuffer(&redbuffer[0])
 	thewindows[1].LDAPIXELWindowDisplayBuffer(&greenbuffer[0])
@@ -150,7 +149,7 @@ func fillBuffersAndUpdatePixels() {
 
 }
 
-func drawtext(width int, height int, startingDotX int, startingDotY int, bfr *byte, whattowrite string) error {
+func drawtext(width int, height int, startingDotX int, startingDotY int, bfr *byte, whattowrite string, r byte, g byte, b byte) error {
 
 	f, err := opentype.Parse(goitalic.TTF)
 	if err != nil {
@@ -174,27 +173,17 @@ func drawtext(width int, height int, startingDotX int, startingDotY int, bfr *by
 	}
 	d.DrawString(whattowrite)
 	d.Src = image.NewUniform(color.Gray{0x7F})
-	d.DrawString(" fish")
 
 	const asciiArt = ".++8"
-	buf := make([]byte, 0, height*(width+1))
 
 	for y := 0; y < height; y++ {
 		for x := 0; x < width; x++ {
 			c := asciiArt[dst.GrayAt(x, y).Y>>6]
 			if c != '.' {
-				// No-op.
-				writetextpixel(x, y, 255, 0, 0, bfr)
-			} else if x == startingDotX-1 {
-				writetextpixel(x, y, 0, 255, 0, bfr)
-			} else if y == startingDotY-1 {
-				writetextpixel(x, y, 0, 0, 255, bfr)
+				writetextpixel(x, y, r, g, b, bfr)
 			}
-
 		}
-
 	}
-	os.Stdout.Write(buf)
 
 	return nil
 }
@@ -202,11 +191,11 @@ func drawtext(width int, height int, startingDotX int, startingDotY int, bfr *by
 func writetextpixel(x int, y int, r byte, g byte, b byte, thebuf *byte) {
 	var offseta int64 = int64(4 * (y*textwidthx + x))
 	*(*byte)(unsafe.Pointer(
-		uintptr(unsafe.Pointer(thebuf)) + uintptr(0+offseta))) = g
+		uintptr(unsafe.Pointer(thebuf)) + uintptr(0+offseta))) = b
 	*(*byte)(unsafe.Pointer(
-		uintptr(unsafe.Pointer(thebuf)) + uintptr(1+offseta))) = r
+		uintptr(unsafe.Pointer(thebuf)) + uintptr(1+offseta))) = g
 	*(*byte)(unsafe.Pointer(
-		uintptr(unsafe.Pointer(thebuf)) + uintptr(2+offseta))) = b
+		uintptr(unsafe.Pointer(thebuf)) + uintptr(2+offseta))) = r
 	*(*byte)(unsafe.Pointer(
 		uintptr(unsafe.Pointer(thebuf)) + uintptr(3+offseta))) = 255
 }
